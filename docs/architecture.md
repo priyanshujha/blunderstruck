@@ -30,8 +30,8 @@ fetch ──► first look ──► deeper check ──► patterns, stories, �
    mistakes overall. See "Stories, traits and blind spots".
 5. **Progress** splits a track's games into weeks, judges each earlier focus item against the
    30 days before the period, scores every pattern by recent cost and persistence, and keeps,
-   retires or chooses at most two focus items. Each item carries its blind spots, its examples
-   and a goal in games.
+   retires or chooses at most two focus items. Each item carries its blind spots, its examples,
+   a goal in games and the player's score with and without the habit.
 6. **Coach** writes the words: a summary and, per focus item, a title, a why, a drill and one
    step per blind spot. The words are token templates; code fills in the numbers.
 7. **Report** runs the whole loop for one track and stores the result (`WeeklyReport`) in the
@@ -57,7 +57,8 @@ analyses takes seconds. `--check-depth 0` turns the check off.
   and the deeper check of flagged moves (`checkMoves`, `checkGame`, `resolveChecked`).
 - `patterns`: nine detectors, the counting rules below, per-pattern stats, repeated opening
   positions, the top habits, example stories (`story.ts`, `lost.ts`), traits (`traits.ts`) and
-  blind spots (`blind-spots.ts`). `src/rules.ts` holds every number.
+  blind spots (`blind-spots.ts`), and the habit score (`habit-score.ts`). `src/rules.ts` holds
+  every number.
 - `progress`: report weeks, the verdict test, the priority score, the focus rules, examples
   chosen per blind spot, and the game sampler. `src/rules.ts` holds every number.
 - `store`: the `Store` interface, an in-memory store, the SQLite store, migrations, NDJSON
@@ -229,6 +230,26 @@ parent's. Each blind spot has up to two examples, and the item's example `i` sho
 Each blind spot gets exactly one practice step (`HabitStep`). Its text is a token template
 that may use only `{count}`, `{of}` and `{games}`.
 
+### Habit score
+
+A focus item's habit score (`habit-score.ts`, `HabitScore`) compares the player's results in
+the games of the blind-spot window where the pattern showed up (at least one finding in that
+game) with the other games of the same window. Each side stores games, wins, draws and losses;
+the score is (wins + draws / 2) / games as a whole percent, halves up (`scorePercent`). The
+state:
+
+- `not-applicable` for `thrown-win`, whose games were by definition not won;
+- `few-games` when either side has fewer than `HABIT_SCORE_MIN_SIDE` (8) games;
+- `shown` when the games with the pattern scored at least `HABIT_SCORE_MIN_GAP` (10) points
+  lower, `reversed` when at least that much higher, `level` in between.
+
+These rules decide only what is shown, not what is counted, so they need no
+`PATTERNS_VERSION` bump. The view shows `shown` and `level` and leaves the other states out. It
+is a comparison, not a cause (longer games give any habit more chances), and is worded that
+way: "In the 11 of your 31 games where it showed up, you scored 32% (3 wins, 1 draw, 7 losses).
+In the other 20, 58%. A draw counts as half." Items stored before it have no habit score and
+show none.
+
 ## Progress rules
 
 Every number below lives in `packages/progress/src/rules.ts` under the name given.
@@ -358,7 +379,9 @@ few-games one (never on a track's first report), else "new".
 Each item carries at most `MAX_EXAMPLES` (2) example positions, each with its story. Example
 `i` is the largest loss with blind spot `i`, in a game not yet shown; without one, largest
 losses first, preferring separate games. A kept item keeps its examples while they are still
-findings. Each item also carries its blind spots and the window they were computed over.
+findings. Each item also carries its blind spots and the window they were computed over, and
+its habit score over the same window ("Habit score"). An item copied unchanged into a
+few-games report from the previous one keeps the score it was stored with.
 
 ### Two-pass analysis
 
@@ -501,7 +524,7 @@ revision with the same items makes no call. Never a call per move or per game.
 
 `packages/view` turns a stored `WeeklyReport` into every sentence and number a player reads:
 header, coverage line, summary, focus items with their reason, frequency and goal in games,
-blind spots and habit steps, example stories, verdicts, retired items, the week table, trends
+blind spots and habit steps, the score with and without the habit, example stories, verdicts, retired items, the week table, trends
 and notes. Both front ends print what it returns and add no sentences of their own: every
 sentence and number on the web page comes from `packages/view`, the page's own text from
 `page.ts` and example titles from `titles.ts`. A two-way parity test in

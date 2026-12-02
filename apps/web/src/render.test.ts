@@ -701,3 +701,26 @@ describe("a reason that points at its examples", () => {
     expect(pageText(renderPage(r, CTX, { games }))).toContain(why);
   });
 });
+
+describe("the score with and without the habit", () => {
+  const side = (games: number, wins: number, draws: number, losses: number) => ({ games, wins, draws, losses });
+
+  it("shows a shown score under its heading, and leaves a reversed one out", async () => {
+    const { report, games } = await fullReport();
+    const withScore = (state: "shown" | "reversed"): WeeklyReport => ({
+      ...report,
+      focus: report.focus.map((f, i) =>
+        i === 0 ? { ...f, habitScore: { with: side(11, 3, 1, 7), without: side(20, 11, 1, 8), state } } : f,
+      ),
+    });
+    const shown = renderPage(withScore("shown"), CTX, { games });
+    has(shown, "Your score with and without it");
+    has(
+      shown,
+      "In the 11 of your 31 games where it showed up, you scored 32% (3 wins, 1 draw, 7 losses). In the other 20, 58%. A draw counts as half.",
+    );
+    const hidden = pageText(renderPage(withScore("reversed"), CTX, { games }));
+    expect(hidden).not.toContain("Your score with and without it");
+    expect(hidden).not.toContain("where it showed up");
+  });
+});

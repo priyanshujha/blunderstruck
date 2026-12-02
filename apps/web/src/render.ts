@@ -416,6 +416,8 @@ function focusSection(it: Item, v: ReportView, opts: PageOptions): string {
     habitHtml(it),
     t.examplesHeading ? `<h3>${esc(t.examplesHeading)}</h3>` : undefined,
     ...it.raw.examples.map((_, j) => exampleHtml(it, j, v.page.hint, opts.games)),
+    fv.habitScore ? `<h3>${esc(fv.habitScore.heading)}</h3>` : undefined,
+    fv.habitScore ? `<p class="score">${esc(fv.habitScore.sentence)}</p>` : undefined,
     `<h3>${esc(v.weeksInGames)}</h3>`,
     `<div class="two"><div>${t.chart ? chartHtml(t.chart) : ""}</div><div>`,
     t.sectionTrack ? trackHtml(t.sectionTrack) : undefined,

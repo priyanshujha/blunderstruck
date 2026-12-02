@@ -69,6 +69,16 @@ export const BLIND_SPOT_REFINEMENT_MIN = 3;
 /** ...and at least this share of the parent's. */
 export const BLIND_SPOT_REFINEMENT_MIN_SHARE = { num: 1, den: 3 } as const;
 
+/*
+ * Habit score (habit-score.ts): the player's score in games with a pattern against the rest.
+ * These decide only how the comparison is shown, not what is counted: no `PATTERNS_VERSION` bump.
+ */
+
+/** Habit score: each side (games with the pattern, games without) needs at least this many games. */
+export const HABIT_SCORE_MIN_SIDE = 8;
+/** Habit score: the gap, in whole score percentage points, from which the two sides are not "about the same". */
+export const HABIT_SCORE_MIN_GAP = 10;
+
 /** `time-trouble`: the threshold is this share of the expected game time (base + 40 increments)... */
 export const TIME_TROUBLE_SHARE = 0.1;
 /** ...counting this many moves of increment... */

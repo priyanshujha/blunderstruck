@@ -12,6 +12,7 @@ import {
   frequencySentence,
   gamesPhrase,
   goalPhrase,
+  habitScoreView,
   reportView,
   standingSentence,
 } from "./index";
@@ -705,5 +706,48 @@ describe("example markers in a reason", () => {
     expect(item.why).toBe("Built-in reason.");
     expect(item.whyParts).toEqual([{ text: "Built-in reason." }]);
     expect(v.notes.lines).toEqual([UNSHOWN_NOTE]);
+  });
+});
+
+describe("the score with and without the habit", () => {
+  const side = (games: number, wins: number, draws: number, losses: number) => ({ games, wins, draws, losses });
+  const itemOf = (habitScore?: unknown) => {
+    const v = reportView(report({ focus: [focusItem(habitScore ? { habitScore } : {})] }));
+    return v.body.kind === "focus" ? v.body.items[0] : undefined;
+  };
+
+  it("words a shown gap as a comparison, a draw counting half", () => {
+    const view = habitScoreView({ with: side(11, 3, 1, 7), without: side(20, 11, 1, 8), state: "shown" });
+    expect(view?.heading).toBe("Your score with and without it");
+    expect(view?.with.percent).toBe(32);
+    expect(view?.without.percent).toBe(58);
+    expect(view?.sentence).toBe(
+      "In the 11 of your 31 games where it showed up, you scored 32% (3 wins, 1 draw, 7 losses). In the other 20, 58%. A draw counts as half.",
+    );
+    expect(view?.sentence).not.toMatch(/\b(cost|because|lost you)\b/i);
+  });
+
+  it("says a level score is about the same, and leaves out results that did not happen", () => {
+    const view = habitScoreView({ with: side(8, 4, 0, 4), without: side(9, 5, 0, 4), state: "level" });
+    expect(view?.sentence).toBe(
+      "In the 8 of your 17 games where it showed up, you scored 50% (4 wins, 4 losses). In the other 9, 56%, about the same either way. A draw counts as half.",
+    );
+  });
+
+  it("hides reversed, few-games and not-applicable scores", () => {
+    for (const state of ["reversed", "few-games", "not-applicable"] as const) {
+      expect(habitScoreView({ with: side(10, 6, 0, 4), without: side(10, 5, 0, 5), state })).toBeUndefined();
+    }
+    expect(habitScoreView(undefined)).toBeUndefined();
+  });
+
+  it("puts it on the focus item; an old report without it still parses and shows nothing of it", () => {
+    expect(itemOf({ with: side(11, 3, 1, 7), without: side(20, 11, 1, 8), state: "shown" })?.habitScore?.state).toBe("shown");
+    expect(itemOf({ with: side(10, 6, 0, 4), without: side(10, 5, 0, 5), state: "reversed" })?.habitScore).toBeUndefined();
+    const old = report({ focus: [focusItem()] });
+    expect(old.focus[0]!.habitScore).toBeUndefined();
+    expect(itemOf()?.habitScore).toBeUndefined();
+    const odd = { with: side(1, 1, 0, 0), without: side(1, 0, 0, 1), state: "odd" };
+    expect(() => report({ focus: [focusItem({ habitScore: odd })] })).toThrow();
   });
 });

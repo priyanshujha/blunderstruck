@@ -20,7 +20,7 @@ import {
   type RetiredFocus,
   type WeeklyReport,
 } from "@blunderstruck/contracts";
-import { blindSpots, storyOf, traitsOf, uciToSan, type PlayerGame } from "@blunderstruck/patterns";
+import { blindSpots, habitScore, storyOf, traitsOf, uciToSan, type PlayerGame } from "@blunderstruck/patterns";
 import {
   COOLDOWN_REPORTS,
   GRADUATE_AFTER_REPORTS,
@@ -265,7 +265,8 @@ function exampleGameIds(findings: readonly PatternFinding[]): string[] {
  * filled in rank order from eligible patterns, never with one retired in this same report.
  * "rose" needs an earlier final report: on a track's first report every item is "new". The result does not depend on the order of the inputs.
  *
- * Every item, new or kept, gets its blind spots over `window` and its examples (`examplesFor`).
+ * Every item, new or kept, gets its blind spots and its habit score (`habitScore`) over `window`,
+ * and its examples (`examplesFor`).
  * A new item's goal is `gameGoalOf(baseline)`; a kept item keeps its goal, or derives it the
  * same way when it has none. `target` (per 100 moves) is still filled for older readers.
  */
@@ -342,6 +343,7 @@ export function chooseFocus(input: FocusInput): FocusDecision {
       blindSpots: spots.spots,
       blindSpotWindow: spots.window,
       goal,
+      habitScore: habitScore(window.games, window.findings, id),
     };
   };
 

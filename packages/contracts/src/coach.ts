@@ -443,6 +443,44 @@ export function exampleMarkerValues(
   return out;
 }
 
+/** A player's results over a set of games, from their side. */
+export const SideScore = z.object({
+  games: z.number().int().nonnegative(),
+  wins: z.number().int().nonnegative(),
+  draws: z.number().int().nonnegative(),
+  losses: z.number().int().nonnegative(),
+});
+export type SideScore = z.infer<typeof SideScore>;
+
+/**
+ * How a habit's score reads: `shown` when the games with it scored clearly lower than the rest,
+ * `level` when the two are close, `reversed` when the games with it scored clearly higher,
+ * `few-games` when either side has too few games, `not-applicable` for a pattern whose games
+ * cannot have been won by definition.
+ */
+export const HabitScoreState = z.enum(["shown", "level", "few-games", "reversed", "not-applicable"]);
+export type HabitScoreState = z.infer<typeof HabitScoreState>;
+
+/**
+ * The player's score in the games where a pattern showed up (`with`) against the other games of
+ * the same span (`without`). A comparison, not a cause: longer games give any habit more chances.
+ */
+export const HabitScore = z.object({
+  with: SideScore,
+  without: SideScore,
+  state: HabitScoreState,
+});
+export type HabitScore = z.infer<typeof HabitScore>;
+
+/** A side's score as a whole percent, (wins + draws / 2) / games, halves up; 0 for no games. Integer arithmetic. */
+export function scorePercent(s: Pick<SideScore, "games" | "wins" | "draws">): number {
+  if (s.games <= 0) return 0;
+  // round(100 · (2w + d) / 2g) = floor((100 · (2w + d) + g) / 2g)
+  const num = 100 * (2 * s.wins + s.draws) + s.games;
+  const den = 2 * s.games;
+  return (num - (num % den)) / den;
+}
+
 export const FocusItem = z.object({
   patternId: z.string(),
   /** Token template (`FOCUS_TOKENS`). */
@@ -473,6 +511,11 @@ export const FocusItem = z.object({
   steps: z.array(HabitStep).max(MAX_BLIND_SPOTS).default([]),
   /** The goal in games; absent on items chosen before goals were stated in games (use `gameGoalOf(baseline)`). */
   goal: GameGoal.optional(),
+  /**
+   * The player's score with and without this pattern over the blind-spot span; absent on items
+   * stored before it was computed.
+   */
+  habitScore: HabitScore.optional(),
 });
 export type FocusItem = z.infer<typeof FocusItem>;
 

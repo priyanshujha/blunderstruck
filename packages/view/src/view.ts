@@ -4,11 +4,13 @@ import {
   type FocusItem,
   GAMES_TENTHS_FROM,
   type GameGoal,
+  type HabitScore,
   type PatternProgress,
   type PatternStat,
   type PeriodStats,
   type ProgressVerdict,
   type RetiredFocus,
+  type SideScore,
   type WeeklyReport,
   blindSpotTokenValues,
   exampleMarkerValues,
@@ -17,6 +19,7 @@ import {
   gameGoalOf,
   meetsGoal,
   renderText,
+  scorePercent,
   summaryTokenValues,
 } from "@blunderstruck/contracts";
 import { REFINEMENT_PHRASES, blindSpotLabel, patternName } from "./names";
@@ -144,7 +147,34 @@ export interface FocusView {
   blindSpots: BlindSpotView[];
   /** One step per blind spot; `drill` is the general drill that follows them. */
   steps: StepView[];
+  /** The score with and without the habit; absent when there is nothing to say (see `habitScoreView`). */
+  habitScore?: HabitScoreView;
 }
+
+/** One side of a habit score: games, results and the whole-percent score. */
+export interface SideScoreView extends SideScore {
+  /** (wins + draws / 2) / games, as a whole percent. */
+  percent: number;
+}
+
+/**
+ * The player's score in games where the habit showed up and in the others. Only `shown` and
+ * `level` reach the reader; the other states leave it out.
+ */
+export interface HabitScoreView {
+  state: "shown" | "level";
+  /** "Your score with and without it". */
+  heading: string;
+  with: SideScoreView;
+  without: SideScoreView;
+  /**
+   * "In the 11 of your 31 games where it showed up, you scored 31% (3 wins, 1 draw, 7 losses).
+   * In the other 20, 58%. A draw counts as half."
+   */
+  sentence: string;
+}
+
+export const HABIT_SCORE_HEADING = "Your score with and without it";
 
 export interface SectionView {
   heading: string;
@@ -640,6 +670,7 @@ function focusView(
     : `Now: ${NO_DATA} this period; started at ${started} per 100 moves; target ${target}.`;
 
   const freq = frequencyParts(stat, goal);
+  const habit = habitScoreView(item.habitScore);
 
   return {
     patternId: item.patternId,
@@ -676,6 +707,44 @@ function focusView(
       const text = shownWording(step.text, builtInStep, blindSpotTokenValues(spot), UNSHOWN_WORDING, failed);
       return { blindSpot: step.blindSpot, label, text };
     }),
+    ...(habit ? { habitScore: habit } : {}),
+  };
+}
+
+/** "3 wins, 1 draw, 7 losses", leaving out results that did not happen. */
+function resultsPhrase(s: SideScore): string {
+  const parts: string[] = [];
+  if (s.wins > 0) parts.push(plural(s.wins, "win"));
+  if (s.draws > 0) parts.push(plural(s.draws, "draw"));
+  if (s.losses > 0) parts.push(plural(s.losses, "loss", "losses"));
+  return parts.join(", ");
+}
+
+const sideView = (s: SideScore): SideScoreView => ({ ...s, percent: scorePercent(s) });
+
+/**
+ * What the reader sees of a habit score: for `shown`, "In the 11 of your 31 games where it showed
+ * up, you scored 31% (3 wins, 1 draw, 7 losses). In the other 20, 58%. A draw counts as half.";
+ * for `level`, the same with ", about the same either way" after the second score. Undefined for
+ * an item without one and for the states that are not shown (`few-games`, `reversed`,
+ * `not-applicable`). A comparison only: never worded as a cause.
+ */
+export function habitScoreView(score: HabitScore | undefined): HabitScoreView | undefined {
+  if (!score || (score.state !== "shown" && score.state !== "level")) return undefined;
+  const w = sideView(score.with);
+  const o = sideView(score.without);
+  const results = resultsPhrase(w);
+  const first =
+    `In the ${count(w.games)} of your ${count(w.games + o.games)} games where it showed up, ` +
+    `you scored ${w.percent}%${results ? ` (${results})` : ""}.`;
+  const level = score.state === "level" ? ", about the same either way" : "";
+  const second = `In the other ${count(o.games)}, ${o.percent}%${level}.`;
+  return {
+    state: score.state,
+    heading: HABIT_SCORE_HEADING,
+    with: w,
+    without: o,
+    sentence: `${first} ${second} A draw counts as half.`,
   };
 }
 

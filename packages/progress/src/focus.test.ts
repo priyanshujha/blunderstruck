@@ -737,6 +737,8 @@ describe("chooseFocus: blind spots and examples", () => {
     expect(item.examples[0]!.story).toMatchObject({ played: { san: "Nxe5", piece: "knight" }, lost: { piece: "knight" } });
     expect(item.examples[1]!.story).toMatchObject({ played: { san: "Qd2", piece: "queen" }, lost: { piece: "queen" } });
     expect(r.examplesDropped).toEqual([]);
+    // The habit score over the same window: 10 games with P, 6 without, too few to compare.
+    expect(item.habitScore).toMatchObject({ with: { games: 10 }, without: { games: 6 }, state: "few-games" });
   });
 
   it("keeps kept examples, refreshing their computed fields", async () => {
@@ -794,6 +796,7 @@ describe("chooseFocus: blind spots and examples", () => {
       ["a1", 5],
     ]);
     expect(item.examples.map((e) => e.traits)).toEqual([[], []]);
+    expect(item.habitScore?.state).toBe("not-applicable");
   });
 
   it("does not depend on the order of the window", async () => {

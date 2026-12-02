@@ -189,6 +189,7 @@ a.spotchip{color:var(--ink)}
 .cx b{display:block;color:var(--ink);font-weight:650;white-space:nowrap}
 .note{font-size:14px;color:var(--muted);margin-top:8px;max-width:60ch}
 .stand{font-size:16px;color:var(--muted);max-width:44ch}
+.score{font-size:16px;color:var(--muted);max-width:60ch}
 .track{margin-top:6px;max-width:520px}
 .track+.stand{margin-top:16px}
 .rail{margin:4px 9px}
