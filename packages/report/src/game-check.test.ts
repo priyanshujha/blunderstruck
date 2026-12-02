@@ -38,10 +38,15 @@ describe("analyseAndCheckGame", () => {
     expect([...evaluator.byDepth.keys()]).toEqual([12]);
   });
 
-  it("is null for a player who played neither colour", async () => {
+  it("is null for a player who played neither colour, with no engine search and nothing stored", async () => {
     const evaluator = stubEvaluator();
     const engine = { evaluator, name: evaluator.name, quit: async () => {} };
-    const out = await analyseAndCheckGame({ store: memoryStore(), engine, username: "someone-else", game: game(1), focus: [], now });
+    const store = memoryStore();
+    const g = game(1);
+    const out = await analyseAndCheckGame({ store, engine, username: "someone-else", game: g, focus: [], now });
     expect(out).toBeNull();
+    expect(evaluator.positions).toBe(0);
+    expect(evaluator.newGames).toBe(0);
+    expect((await store.gamesById([g.id])).size).toBe(0);
   });
 });

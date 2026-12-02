@@ -6,9 +6,9 @@ import { checkGameHabits, openingMistakeKeys } from "./game-check";
 import { FIXTURE_PLAYERS, fixtureAnalysis, fixtureGame, fixtureRecord, type FixtureOptions } from "./test-fixtures";
 
 /*
- * Scores from White's side, as the positions were read with Stockfish at depth 16:
- * 2...Qg5?? hangs the queen to 3.Nxg5 (+965); after 3.Qh5, 3...Nf6?? allows 4.Qxf7# and
- * 3...g6 holds.
+ * Scores are from White's side. Read with Stockfish at depth 16: 2...Qg5?? hangs the queen to
+ * 3.Nxg5 (+965); after 3.Qh5 Black is about 0.23 better (-23) and stays so after 3...g6, while
+ * 3...Nf6?? allows 4.Qxf7#. The score before 2...Qg5 and the one after 3.Nxg5 are scripted.
  */
 const HUNG: FixtureOptions = {
   pgn: "1. e4 e5 2. Nf3 Qg5 3. Nxg5",
@@ -18,13 +18,13 @@ const HUNG: FixtureOptions = {
 const HUNG_FEN = "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2";
 
 const QH5 = "1. e4 e5 2. Bc4 Nc6 3. Qh5";
-const BEFORE = { cp: 23, bestMove: "g6" };
+const BEFORE = { cp: -23, bestMove: "g6" };
 const MATED: FixtureOptions = {
   pgn: `${QH5} Nf6 4. Qxf7#`,
   result: "white",
   evals: { 6: BEFORE, 7: { mate: 1, bestMove: "Qxf7#" } },
 };
-const HELD: FixtureOptions = { pgn: `${QH5} g6`, evals: { 6: BEFORE, 7: { cp: 35 } } };
+const HELD: FixtureOptions = { pgn: `${QH5} g6`, evals: { 6: BEFORE, 7: { cp: -23 } } };
 
 async function check(o: FixtureOptions, focus: string[], openingKeys?: string[]) {
   const record = fixtureRecord(o);
@@ -91,6 +91,19 @@ describe("checkGameHabits", () => {
 
     expect((await check(HUNG, ["opening-trouble"])).habits[0]!.showedUp).toBe(false);
     expect((await check(HELD, ["opening-trouble"], keys)).habits[0]!.showedUp).toBe(false);
+  });
+
+  it("opening keys built from a set holding the checked game skip that game", async () => {
+    const checked = { ...HUNG, id: "fixture:checked" };
+    const self = await fixtureGame({ ...checked, as: "black" });
+    const held = await fixtureGame({ ...HELD, as: "black" });
+
+    // Unskipped, the game would match its own mistake.
+    expect((await check(checked, ["opening-trouble"], openingMistakeKeys([held, self]))).habits[0]!.showedUp).toBe(true);
+
+    const keys = openingMistakeKeys([held, self], "fixture:checked");
+    expect(keys).not.toContain(positionKey(HUNG_FEN));
+    expect((await check(checked, ["opening-trouble"], keys)).habits[0]!.showedUp).toBe(false);
   });
 
   it("returns null for a player who played neither colour, and refuses more than two focus items", async () => {

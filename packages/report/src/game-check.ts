@@ -1,4 +1,4 @@
-import { ANALYSIS_VERSION, type FocusItem, type GameHabitCheck, type GameRecord } from "@blunderstruck/contracts";
+import { ANALYSIS_VERSION, perspective, type FocusItem, type GameHabitCheck, type GameRecord } from "@blunderstruck/contracts";
 import { checkGameHabits, type GameCheckContext } from "@blunderstruck/patterns";
 import { DEFAULT_DEPTH } from "@blunderstruck/progress";
 import type { AnalysisKey, Store } from "@blunderstruck/store";
@@ -8,8 +8,9 @@ import { analyseGames, checkGames, DEFAULT_CHECK_DEPTH, reportAnalyses, type Eng
  * Analyse one finished game and check it against the player's focus items. The game is stored
  * (upserted) first, then analysed under the same key a report uses (`depth`, `checkDepth`, the
  * engine's name), so a later report reuses the analysis instead of repeating it; an analysis
- * already stored under that key is reused here the same way. Null when `username` played
- * neither colour or the game has no analysis that counts at the key.
+ * already stored under that key is reused here the same way. Null, before anything is stored
+ * or searched, when `username` played neither colour; also null when the game has no
+ * analysis that counts at the key.
  */
 export async function analyseAndCheckGame(input: {
   store: Store;
@@ -25,6 +26,7 @@ export async function analyseAndCheckGame(input: {
   now: () => Date;
 }): Promise<GameHabitCheck | null> {
   const { store, engine, username, game, now } = input;
+  if (!perspective(game, username)) return null;
   const depth = input.depth ?? DEFAULT_DEPTH;
   const checkDepth = input.checkDepth ?? DEFAULT_CHECK_DEPTH;
   const key: AnalysisKey = { analysisVersion: ANALYSIS_VERSION, depth, checkDepth, engineName: engine.name };

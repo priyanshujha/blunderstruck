@@ -23,9 +23,10 @@ import type { Detector, DetectorHit, GameDetector, PlayerGame } from "./types";
 export interface GameCheckContext {
   /**
    * Position keys (`positionKey`) where the player made a countable mistake in earlier games,
-   * from `openingMistakeKeys`. A countable mistake in this game from one of these positions
-   * is `opening-trouble`: the same position gone wrong again. Without them, `opening-trouble`
-   * never shows up.
+   * from `openingMistakeKeys`. They must exclude the game being checked (build them with its
+   * id as `skipGameId`), or every opening mistake in it would match itself. A countable mistake
+   * in this game from one of these positions is `opening-trouble`: the same position gone
+   * wrong again. Without them, `opening-trouble` never shows up.
    */
   openingKeys?: Iterable<string>;
 }
@@ -33,11 +34,13 @@ export interface GameCheckContext {
 /**
  * Keys of the positions where the player made a countable mistake at or before
  * `OPENING_MAX_PLY`, over `games`. The key holds the side to move, so a position counts only
- * for the colour that moved from it.
+ * for the colour that moved from it. The game with id `skipGameId`, when given, is left out:
+ * pass the id of the game about to be checked, so it cannot match its own mistakes.
  */
-export function openingMistakeKeys(games: readonly PlayerGame[]): string[] {
+export function openingMistakeKeys(games: readonly PlayerGame[], skipGameId?: string): string[] {
   const keys = new Set<string>();
   for (const g of games) {
+    if (skipGameId !== undefined && g.analysis.gameId === skipGameId) continue;
     for (const m of playerMoves(g)) {
       if (m.ply <= OPENING_MAX_PLY && isCountable(m)) keys.add(positionKey(m.fenBefore));
     }
@@ -97,7 +100,8 @@ function exampleOf(g: PlayerGame, f: PatternFinding): FocusExample | undefined {
  * its pattern showed up in the player's moves, with at most `MAX_GAME_CHECK_HITS` of its
  * findings in game order. `resolved` is the game's full analysis as a report reads it (checked
  * moves resolved). Every detector runs, so the report's counting rules hold: a move that is
- * `allowed-mate` is not also `hung-piece`. `opening-trouble` needs `ctx.openingKeys`.
+ * `allowed-mate` is not also `allowed-tactic`. `opening-trouble` needs `ctx.openingKeys`, built
+ * from earlier games only: the keys must exclude this game (`openingMistakeKeys` with its id).
  *
  * Returns null when `player` played neither colour. Throws on more than `MAX_FOCUS_ITEMS`
  * items and wherever `toPlayerGame` does (another game, another analysis version, one side
