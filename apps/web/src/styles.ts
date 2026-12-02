@@ -99,6 +99,8 @@ h2{font:700 23px/1.2 var(--serif);margin-top:3px;overflow-wrap:anywhere}
 .more.quiet{font-weight:500;color:var(--muted)}
 .overall{margin-top:22px;padding:14px 0;border-top:1px solid var(--line);color:var(--muted);font-size:16px;max-width:80ch}
 .since{padding-top:26px}
+.openings{padding-top:26px}
+.oline{padding:14px 0;border-bottom:1px solid var(--line);max-width:70ch}
 .verdicts li{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
 .vd{display:inline-flex;align-items:center;gap:6px;justify-self:start;font:700 12px var(--sans);letter-spacing:.07em;text-transform:uppercase;border-radius:99px;padding:4px 10px 4px 8px;border:1.5px solid;white-space:nowrap}
 .vd svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

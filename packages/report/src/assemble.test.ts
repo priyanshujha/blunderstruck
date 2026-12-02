@@ -41,6 +41,9 @@ describe("buildDraft: the blind-spot window", () => {
     for (const f of r.focus) {
       expect(f.blindSpotWindow).toMatchObject({ start: r.periodStart, end: r.periodEnd, games: 20 });
     }
+    // Opening lines are computed over the same games and stored with the report, even when empty.
+    expect(Array.isArray(r.openingLines)).toBe(true);
+    for (const l of r.openingLines!) expect(l.games).toBeLessThanOrEqual(20);
   });
 
   it("a 30-day first report's window is its period, and the next weekly one reaches back to it", async () => {

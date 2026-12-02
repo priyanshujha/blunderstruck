@@ -58,7 +58,8 @@ analyses takes seconds. `--check-depth 0` turns the check off.
   and the deeper check of flagged moves (`checkMoves`, `checkGame`, `resolveChecked`).
 - `patterns`: nine detectors, the counting rules below, per-pattern stats, repeated opening
   positions, the top habits, example stories (`story.ts`, `lost.ts`), traits (`traits.ts`) and
-  blind spots (`blind-spots.ts`), the habit score (`habit-score.ts`), and the check of one game
+  blind spots (`blind-spots.ts`), the habit score (`habit-score.ts`), opening lines
+  (`opening-lines.ts`), and the check of one game
   against the focus items (`game-check.ts`). `src/rules.ts` holds every number.
 - `progress`: report weeks, the verdict test, the priority score, the focus rules, examples
   chosen per blind spot, and the game sampler. `src/rules.ts` holds every number.
@@ -250,6 +251,36 @@ is a comparison, not a cause (longer games give any habit more chances), and is 
 way: "In the 11 of your 31 games where it showed up, you scored 32% (3 wins, 1 draw, 7 losses).
 In the other 20, 58%. A draw counts as half." Items stored before it have no habit score and
 show none.
+
+### Opening lines
+
+A report's opening lines (`opening-lines.ts`, `OpeningLine`, `WeeklyReport.openingLines`, at
+most `MAX_OPENING_LINES` = 2) are the positions early in the player's games after which they
+went wrong in most of the games that reached them. They read the blind-spot window's games.
+
+- A tree per colour, keyed by position (first four FEN fields, so transpositions meet): the
+  position before each of the player's moves from ply `OPENING_LINE_FIRST_PLY` (2) to
+  `OPENING_LINE_LAST_PLY` (16), the first time a game was there. A position's children are the
+  positions before the player's next move in the same games. Only games from the standard
+  start position are read.
+- A game "went wrong" after a position when the player made a countable mistake (the
+  winning-anyway rule) there or later, at or before `OPENING_MAX_PLY` (24, move 12).
+- Eligible: at least `OPENING_LINE_MIN_GAMES` (5) games, `OPENING_LINE_MIN_WRONG` (3) gone
+  wrong, and at least half of them gone wrong.
+- From each eligible position, go down to the child with the most games gone wrong while that
+  child is eligible and keeps at least two thirds (`OPENING_LINE_KEEP_SHARE`) of its parent's
+  games gone wrong. So short lines for players whose games split early, deep ones otherwise.
+- Ranked by excess, `wentWrong - games x p0`, p0 being the share of the player's games of that
+  colour with a countable mistake by ply 24; only a positive excess is kept. Never two lines on
+  one path: a line sharing a game with one already chosen is skipped.
+- `where`: the position inside the line where the player went wrong in the most games, when at
+  least `OPENING_LINE_WHERE_MIN_GAMES` (2), with the moves played there and the engine's choice.
+
+These rules choose what is shown, not what is counted: no `PATTERNS_VERSION` bump. The view
+says: "As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in 7 of your 9 games and
+scored 22%." and, with a `where`, "Move 10 went wrong most often, in 3 games: you played Nxe4
+there, where the engine prefers Be7." Reports stored before it have no `openingLines` and show
+no such section.
 
 ### One game against the focus items
 
@@ -542,7 +573,7 @@ revision with the same items makes no call. Never a call per move or per game.
 
 `packages/view` turns a stored `WeeklyReport` into every sentence and number a player reads:
 header, coverage line, summary, focus items with their reason, frequency and goal in games,
-blind spots and habit steps, the score with and without the habit, example stories, verdicts, retired items, the week table, trends
+blind spots and habit steps, the score with and without the habit, example stories, opening lines, verdicts, retired items, the week table, trends
 and notes. Both front ends print what it returns and add no sentences of their own: every
 sentence and number on the web page comes from `packages/view`, the page's own text from
 `page.ts` and example titles from `titles.ts`. A two-way parity test in

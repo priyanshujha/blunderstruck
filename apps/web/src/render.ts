@@ -491,6 +491,19 @@ function sinceHtml(v: ReportView): string | undefined {
   ]);
 }
 
+function openingsHtml(v: ReportView): string | undefined {
+  const o = v.openingLines;
+  if (!o) return undefined;
+  return join([
+    '<section class="openings">',
+    `<h3>${esc(o.heading)}</h3>`,
+    ...o.items.map(
+      (x) => `<div class="oline"><p>${esc(x.sentence)}</p>${x.where ? `<p class="score">${esc(x.where)}</p>` : ""}</div>`,
+    ),
+    "</section>",
+  ]);
+}
+
 /**
  * The report as one HTML page: one inline stylesheet, one inline script, every value escaped.
  * Complete without the script. `pending` is the number of games not yet fully checked;
@@ -543,6 +556,7 @@ export function renderPage(report: WeeklyReport | undefined, ctx: { pending: num
     "</section>",
     sinceHtml(v),
     ...items.map((it) => focusSection(it, v, opts)),
+    openingsHtml(v),
     '<section class="rest" id="rest">',
     '<p class="eyebrow">For the curious</p>',
     "<h2>Everything we counted</h2>",

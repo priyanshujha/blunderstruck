@@ -523,6 +523,49 @@ export type FocusItem = z.infer<typeof FocusItem>;
 export const FocusChoice = FocusItem.omit({ title: true, why: true, drill: true, steps: true });
 export type FocusChoice = z.infer<typeof FocusChoice>;
 
+/** The most opening lines a report shows. */
+export const MAX_OPENING_LINES = 2;
+
+/**
+ * An opening line where the player often went wrong: a position they reached with the move
+ * theirs, over the same games as the blind spots. Lines are compared by position (the first four
+ * FEN fields), so transpositions meet. A comparison of counts, not a cause.
+ */
+export const OpeningLine = z.object({
+  color: Color,
+  /** The first four FEN fields of the position, the player to move. */
+  positionKey: z.string(),
+  /** Moves from the start position to `positionKey`, in SAN, from the first game (by id) that reached it. */
+  line: z.array(z.string()),
+  /** For display only, from the game records, when every game of the line shares it. */
+  name: z.string().optional(),
+  eco: z.string().optional(),
+  /** "Went wrong" counts countable mistakes made at or before this ply (24 is move 12). */
+  byPly: z.number().int().positive(),
+  /** Games that reached the position. */
+  games: z.number().int().nonnegative(),
+  /** Of those, games with a countable mistake by the player from the position on, at or before `byPly`. */
+  wentWrong: z.number().int().nonnegative(),
+  /** The player's results in `games`. */
+  wins: z.number().int().nonnegative(),
+  draws: z.number().int().nonnegative(),
+  losses: z.number().int().nonnegative(),
+  /** The position inside the line where the player went wrong in the most games, when 2 or more. */
+  where: z
+    .object({
+      positionKey: z.string(),
+      /** Ply of the mistake, in the first game (by id) that made it there. */
+      ply: z.number().int().positive(),
+      /** The player's move there (SAN), one per game, in game-id order. */
+      played: z.array(z.string()),
+      /** Engine's preferred move there (SAN), from that first game. */
+      bestMove: z.string().optional(),
+      games: z.number().int().positive(),
+    })
+    .optional(),
+});
+export type OpeningLine = z.infer<typeof OpeningLine>;
+
 export const WeeklyReport = z.object({
   /** Equals `track.username`. */
   player: z.string(),
@@ -556,6 +599,8 @@ export const WeeklyReport = z.object({
   /** How the previous report's focus items moved in the games played since. */
   progress: z.array(PatternProgress),
   retired: z.array(RetiredFocus),
+  /** Up to two opening lines where the player often went wrong; absent on reports stored before they were computed. */
+  openingLines: z.array(OpeningLine).max(MAX_OPENING_LINES).optional(),
   /** The games analysed when the period held more than the analysis cap. */
   cappedGameIds: z.array(z.string()).optional(),
   /** Token template (`SUMMARY_TOKENS`). */

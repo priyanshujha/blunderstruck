@@ -88,6 +88,11 @@ export function formatReport(report: WeeklyReport, opts: ReportFormatOptions = {
     for (const item of v.body.items) out.push(...focusLines(item, all, v));
   }
 
+  if (v.openingLines) {
+    out.push("", v.openingLines.heading);
+    for (const o of v.openingLines.items) out.push(`- ${o.sentence}`, ...(o.where ? [`  ${o.where}`] : []));
+  }
+
   for (const section of all ? [v.progress, v.retired] : [v.progressInGames, v.retiredInGames]) {
     if (section) out.push("", section.heading, ...section.lines.map((l) => `- ${l}`));
   }

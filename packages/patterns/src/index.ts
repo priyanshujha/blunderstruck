@@ -38,6 +38,7 @@ export {
 } from "./game";
 export { findPatterns } from "./find";
 export { habitScore } from "./habit-score";
+export { openingLines } from "./opening-lines";
 export { lineLoss, lostPiece, type LineLoss } from "./lost";
 export { moveDetail, storyOf } from "./story";
 export { openingStats, patternStats, rankTop, summarize } from "./aggregate";

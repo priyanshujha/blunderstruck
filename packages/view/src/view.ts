@@ -5,6 +5,7 @@ import {
   GAMES_TENTHS_FROM,
   type GameGoal,
   type HabitScore,
+  type OpeningLine,
   type PatternProgress,
   type PatternStat,
   type PeriodStats,
@@ -176,6 +177,21 @@ export interface HabitScoreView {
 
 export const HABIT_SCORE_HEADING = "Your score with and without it";
 
+/** One opening line where the player often went wrong, in words. */
+export interface OpeningLineView {
+  color: OpeningLine["color"];
+  /** "1.e4 c5 2.Nf3 d6 3.d4". */
+  moves: string;
+  /** The whole-percent score over the line's games. */
+  percent: number;
+  /** "As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in 7 of your 9 games and scored 22%." */
+  sentence: string;
+  /** "Move 8 went wrong most often, in 3 games: you played Qxd4 there, where the engine prefers a4." */
+  where?: string;
+}
+
+export const OPENING_LINES_HEADING = "Where your openings go wrong";
+
 export interface SectionView {
   heading: string;
   lines: string[];
@@ -248,6 +264,8 @@ export interface ReportView {
   retired?: SectionView;
   progressInGames?: SectionView & { items: ProgressLineView[] };
   retiredInGames?: SectionView & { items: RetiredLineView[] };
+  /** The report's opening lines; absent when it has none. `lines` are the items' sentences. */
+  openingLines?: SectionView & { items: OpeningLineView[] };
   /** "How often, week by week": the heading for each focus item's `weeks`. */
   weeksInGames: string;
   /** Per 100 moves. */
@@ -748,6 +766,40 @@ export function habitScoreView(score: HabitScore | undefined): HabitScoreView | 
   };
 }
 
+/** "1.e4 c5 2.Nf3" from SAN moves played from the start position. */
+function movesText(line: readonly string[]): string {
+  return line.map((san, i) => (i % 2 === 0 ? `${i / 2 + 1}.${san}` : san)).join(" ");
+}
+
+/** The distinct moves of `played`, most played first (then first played), joined with "or". */
+function playedPhrase(played: readonly string[]): string {
+  const tally = new Map<string, number>();
+  for (const san of played) tally.set(san, (tally.get(san) ?? 0) + 1);
+  const order = [...tally.entries()].sort((a, b) => b[1] - a[1] || played.indexOf(a[0]) - played.indexOf(b[0]));
+  return order.map(([san]) => san).join(" or ");
+}
+
+/**
+ * An opening line in words: "As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in
+ * 7 of your 9 games and scored 22%." and, with a `where`, "Move 8 went wrong most often, in
+ * 3 games: you played Qxd4 there, where the engine prefers a4." A count, never worded as a cause.
+ */
+export function openingLineView(o: OpeningLine): OpeningLineView {
+  const moves = movesText(o.line);
+  const percent = scorePercent(o);
+  const side = o.color === "white" ? "White" : "Black";
+  const by = Math.ceil(o.byPly / 2);
+  const sentence =
+    `As ${side} after ${moves}, you went wrong by move ${count(by)} in ${count(o.wentWrong)} of your ` +
+    `${plural(o.games, "game")} and scored ${percent}%.`;
+  const w = o.where;
+  const where = w
+    ? `Move ${count(Math.ceil(w.ply / 2))} went wrong most often, in ${plural(w.games, "game")}: ` +
+      `you played ${playedPhrase(w.played)} there${w.bestMove ? `, where the engine prefers ${w.bestMove}` : ""}.`
+    : undefined;
+  return { color: o.color, moves, percent, sentence, ...(where ? { where } : {}) };
+}
+
 /** "Looking at all 62 times in your last 80 games:". */
 function blindSpotsIntro(item: FocusItem): string {
   const of = item.blindSpots[0]?.of ?? 0;
@@ -967,6 +1019,7 @@ export function reportView(report: WeeklyReport, opts: ReportViewOptions = {}): 
   const progressItems = r.progress.map(progressGamesLine);
   const notes = noteLines(r, fewGames, wordingFailed);
   const retiredItems = r.retired.map((x) => retiredGamesLine(x, year));
+  const openingItems = (r.openingLines ?? []).map(openingLineView);
 
   const view: Omit<ReportView, "page"> = {
     header,
@@ -982,6 +1035,9 @@ export function reportView(report: WeeklyReport, opts: ReportViewOptions = {}): 
       ? { progressInGames: { heading: progress.heading, lines: progressItems.map((x) => x.text), items: progressItems } }
       : {}),
     ...(retired ? { retiredInGames: { heading: retired.heading, lines: retiredItems.map((x) => x.text), items: retiredItems } } : {}),
+    ...(openingItems.length > 0
+      ? { openingLines: { heading: OPENING_LINES_HEADING, lines: openingItems.map((x) => x.sentence), items: openingItems } }
+      : {}),
     weeksInGames: "How often, week by week",
     weeks: weekView,
     trends,

@@ -214,6 +214,28 @@ describe("formatReport", () => {
     expect(formatReport(weekly())).not.toContain("where it showed up");
   });
 
+  it("prints the opening lines with where each went wrong most often", () => {
+    const line = {
+      color: "black" as const,
+      positionKey: "k",
+      line: ["e4", "c5", "Nf3", "d6", "d4"],
+      byPly: 24,
+      games: 9,
+      wentWrong: 7,
+      wins: 2,
+      draws: 0,
+      losses: 7,
+      where: { positionKey: "k2", ply: 20, played: ["Nxe4", "Nxe4"], bestMove: "Be7", games: 2 },
+    };
+    const text = formatReport(weekly({ openingLines: [line] }));
+    expect(text).toContain(
+      "\nWhere your openings go wrong\n" +
+        "- As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in 7 of your 9 games and scored 22%.\n" +
+        "  Move 10 went wrong most often, in 2 games: you played Nxe4 there, where the engine prefers Be7.",
+    );
+    expect(formatReport(weekly())).not.toContain("Where your openings go wrong");
+  });
+
   it("shows the precise figures, the week table and all nine trends with all", () => {
     const text = formatReport(weekly(), { all: true });
     expect(text).toContain("   In 23 of your 31 games.\n   Goal: at most 7 in every 10 games. In these 31 games that means 21 or fewer; you are at 23.\n   Now 2.10 per 100 moves; started at 3.00; target 2.25.");

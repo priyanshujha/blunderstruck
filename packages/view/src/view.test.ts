@@ -1,4 +1,4 @@
-import { BLIND_SPOT_IDS, type BlindSpot, BLIND_SPOTS, PATTERN_IDS, type PeriodStats, WeeklyReport, gameGoalOf, meetsGoal } from "@blunderstruck/contracts";
+import { BLIND_SPOT_IDS, type BlindSpot, BLIND_SPOTS, OpeningLine, PATTERN_IDS, type PeriodStats, WeeklyReport, gameGoalOf, meetsGoal } from "@blunderstruck/contracts";
 import { describe, expect, it } from "vitest";
 import {
   BLIND_SPOT_LABELS,
@@ -13,6 +13,7 @@ import {
   gamesPhrase,
   goalPhrase,
   habitScoreView,
+  openingLineView,
   reportView,
   standingSentence,
 } from "./index";
@@ -749,5 +750,60 @@ describe("the score with and without the habit", () => {
     expect(itemOf()?.habitScore).toBeUndefined();
     const odd = { with: side(1, 1, 0, 0), without: side(1, 0, 0, 1), state: "odd" };
     expect(() => report({ focus: [focusItem({ habitScore: odd })] })).toThrow();
+  });
+});
+
+describe("opening lines", () => {
+  const sicilian = {
+    color: "black",
+    positionKey: "rnbqkbnr/pp2pppp/3p4/2p5/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq -",
+    line: ["e4", "c5", "Nf3", "d6", "d4"],
+    byPly: 24,
+    games: 9,
+    wentWrong: 7,
+    wins: 2,
+    draws: 0,
+    losses: 7,
+  };
+
+  it("words a line as a count over the player's games", () => {
+    const v = openingLineView(OpeningLine.parse(sicilian));
+    expect(v.moves).toBe("1.e4 c5 2.Nf3 d6 3.d4");
+    expect(v.percent).toBe(22);
+    expect(v.sentence).toBe("As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in 7 of your 9 games and scored 22%.");
+    expect(v.where).toBeUndefined();
+    expect(v.sentence).not.toMatch(/\b(cost|because|lost you|none)\b/i);
+  });
+
+  it("says where it went wrong most often, most played move first", () => {
+    const white = OpeningLine.parse({
+      ...sicilian,
+      color: "white",
+      line: ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "d6", "d4", "b5", "Bb3", "Nxd4", "Nxd4", "exd4"],
+      games: 6,
+      wentWrong: 5,
+      wins: 1,
+      draws: 1,
+      losses: 4,
+      where: { positionKey: "k", ply: 15, played: ["Qd3", "Qxd4", "Qxd4"], bestMove: "a4", games: 3 },
+    });
+    const v = openingLineView(white);
+    expect(v.sentence).toBe(
+      "As White after 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 d6 5.d4 b5 6.Bb3 Nxd4 7.Nxd4 exd4, you went wrong by move 12 in 5 of your 6 games and scored 25%.",
+    );
+    expect(v.where).toBe("Move 8 went wrong most often, in 3 games: you played Qxd4 or Qd3 there, where the engine prefers a4.");
+  });
+
+  it("puts them on the report; an old report without them still parses and shows nothing of them", () => {
+    const old = report();
+    expect(old.openingLines).toBeUndefined();
+    expect(reportView(old).openingLines).toBeUndefined();
+    expect(reportView(report({ openingLines: [] })).openingLines).toBeUndefined();
+    const v = reportView(report({ openingLines: [sicilian] }));
+    expect(v.openingLines?.heading).toBe("Where your openings go wrong");
+    expect(v.openingLines?.lines).toEqual([
+      "As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in 7 of your 9 games and scored 22%.",
+    ]);
+    expect(() => report({ openingLines: [sicilian, sicilian, sicilian] })).toThrow();
   });
 });

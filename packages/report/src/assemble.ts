@@ -21,7 +21,7 @@ import {
   type WeeklyReport,
 } from "@blunderstruck/contracts";
 import { namesOnlyShown } from "@blunderstruck/coach";
-import { summarize, toPlayerGame, type PlayerGame } from "@blunderstruck/patterns";
+import { openingLines, summarize, toPlayerGame, type PlayerGame } from "@blunderstruck/patterns";
 import {
   chooseFocus,
   COMPARISON_DAYS,
@@ -427,6 +427,8 @@ export async function buildDraft(input: DraftInput): Promise<Draft> {
     focus,
     progress: decided.progress,
     retired: few ? [] : decided.retired,
+    // Over the blind spots' games, so a weekly report reads six weeks, not one.
+    openingLines: openingLines(windowGames),
     notes,
   };
   return { draft, pending: games.pending, weeks: weekRows, ...(carriedFrom ? { carriedFrom } : {}) };

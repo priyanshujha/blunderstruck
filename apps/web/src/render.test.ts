@@ -724,3 +724,26 @@ describe("the score with and without the habit", () => {
     expect(hidden).not.toContain("where it showed up");
   });
 });
+
+describe("opening lines", () => {
+  it("shows each line's sentence under its heading, and nothing for a report without them", async () => {
+    const { report, games } = await fullReport();
+    const line = {
+      color: "white" as const,
+      positionKey: "k",
+      line: ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"],
+      byPly: 24,
+      games: 6,
+      wentWrong: 5,
+      wins: 1,
+      draws: 1,
+      losses: 4,
+      where: { positionKey: "k2", ply: 15, played: ["Qxd4", "Qxd4", "Qd3"], bestMove: "a4", games: 3 },
+    };
+    const shown = renderPage({ ...report, openingLines: [line] }, CTX, { games });
+    has(shown, "Where your openings go wrong");
+    has(shown, "As White after 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6, you went wrong by move 12 in 5 of your 6 games and scored 25%.");
+    has(shown, "Move 8 went wrong most often, in 3 games: you played Qxd4 or Qd3 there, where the engine prefers a4.");
+    expect(pageText(renderPage(report, CTX, { games }))).not.toContain("Where your openings go wrong");
+  });
+});

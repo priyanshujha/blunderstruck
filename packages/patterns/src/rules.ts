@@ -79,6 +79,27 @@ export const HABIT_SCORE_MIN_SIDE = 8;
 /** Habit score: the gap, in whole score percentage points, from which the two sides are not "about the same". */
 export const HABIT_SCORE_MIN_GAP = 10;
 
+/*
+ * Opening lines (opening-lines.ts): positions early in the player's games after which they went
+ * wrong in most games. These choose what is shown, not what is counted: no `PATTERNS_VERSION`
+ * bump. "Went wrong" uses `OPENING_MAX_PLY` and `isCountable`.
+ */
+
+/** Opening lines: positions before the player's move at this ply or later... */
+export const OPENING_LINE_FIRST_PLY = 2;
+/** ...up to this ply (move 8). */
+export const OPENING_LINE_LAST_PLY = 16;
+/** Opening lines: a position needs at least this many games... */
+export const OPENING_LINE_MIN_GAMES = 5;
+/** ...at least this many of them gone wrong... */
+export const OPENING_LINE_MIN_WRONG = 3;
+/** ...and at least this share of its games gone wrong. */
+export const OPENING_LINE_MIN_SHARE = { num: 1, den: 2 } as const;
+/** A more specific line replaces its parent while eligible and keeping at least this share of the parent's games gone wrong. */
+export const OPENING_LINE_KEEP_SHARE = { num: 2, den: 3 } as const;
+/** `where`: the most repeated mistake position needs at least this many games. */
+export const OPENING_LINE_WHERE_MIN_GAMES = 2;
+
 /** `time-trouble`: the threshold is this share of the expected game time (base + 40 increments)... */
 export const TIME_TROUBLE_SHARE = 0.1;
 /** ...counting this many moves of increment... */
