@@ -16,6 +16,7 @@ import {
 } from "@blunderstruck/coach";
 import {
   type AnalyzedGame,
+  type GameHabitCheck,
   GameRecord,
   RatingBand,
   type WeeklyReport,
@@ -23,15 +24,24 @@ import {
 } from "@blunderstruck/contracts";
 import { UciEngine, analyzeGame } from "@blunderstruck/engine";
 import { fetchGames } from "@blunderstruck/ingest";
-import { summarize, toPlayerGame, type PlayerGame } from "@blunderstruck/patterns";
+import { openingMistakeKeys, summarize, toPlayerGame, type PlayerGame } from "@blunderstruck/patterns";
 import { DEFAULT_DEPTH, MAX_LOOKBACK_DAYS, MIN_REPORT_GAMES } from "@blunderstruck/progress";
 import { buildPuzzleCandidates } from "@blunderstruck/puzzles";
-import { DEFAULT_CHECK_DEPTH, ReportInputError, analysisKey, reportAnalyses, runReport } from "@blunderstruck/report";
+import {
+  DEFAULT_CHECK_DEPTH,
+  ReportInputError,
+  analyseAndCheckGame,
+  analysisKey,
+  reportAnalyses,
+  reportableGames,
+  runReport,
+} from "@blunderstruck/report";
 import { exportStore, importStore, openSqliteStore } from "@blunderstruck/store";
 import { defaultCachePath, loadCache, mergeCache, needsEngine, planCache, saveCache } from "./analysis-cache";
 import {
   type ReportArgs,
   parseAnalyzeArgs,
+  parseCheckArgs,
   parseDbArgs,
   parseEvalArgs,
   parseFetchArgs,
@@ -42,6 +52,7 @@ import {
 import { coachLogger } from "./coach-log";
 import { dbPath } from "./db-path";
 import { EnvFileError, loadEnv } from "./env";
+import { formatGameChecks } from "./check-format";
 import { formatEvalLines } from "./eval-format";
 import { formatPatterns } from "./patterns-format";
 import { formatPuzzles } from "./puzzles-format";
@@ -106,6 +117,13 @@ const USAGE = `blunderstruck <command>
       Run report first: this reads the latest report's games and analyses from the database.
       --max N        print at most N puzzles
       --depth D      search depth for the solving moves
+
+  check <lichess|chesscom> <username> [--last 5] [--db <path>] [--time-class <class>]
+      Check the player's most recent games on the latest report's track against its focus
+      items: for each game, whether each habit was avoided or showed up, and on which move.
+      Games are analysed at the report's depths and kept, so the next report reuses them.
+      Run report first: the focus items come from it.
+      --last N       check the N most recent games (default 5, at most 50)
 
   eval "<fen>" [--depth 16] [--lines 1]
       Ask Stockfish about one position (score is for the side to move). With --lines N > 1,
@@ -504,6 +522,75 @@ async function puzzlesCmd(args: string[]) {
   }
 }
 
+/** Games fetched to find the most recent ones on the report's track. */
+const CHECK_FETCH_MAX = 100;
+
+async function checkCmd(args: string[]) {
+  const a = parseCheckArgs(args);
+  if (!existsSync(dbPath(a.db))) throw new ConfigError(`no database at ${dbPath(a.db)}; run \`report\` first`);
+  const store = await openSqliteStore(dbPath(a.db));
+  let engine: UciEngine | undefined;
+  try {
+    const wanted = a.username.toLowerCase();
+    const tracks = (await store.tracks()).filter(
+      (t) => t.platform === a.platform && t.username.toLowerCase() === wanted && (!a.timeClass || t.timeClass === a.timeClass),
+    );
+    const latest = (await Promise.all(tracks.map((t) => store.latestReport(t)))).filter((r): r is WeeklyReport => r !== undefined);
+    const report = latest.sort((x, y) => Date.parse(y.periodEnd) - Date.parse(x.periodEnd))[0];
+    if (!report) {
+      throw new ConfigError(
+        `no report for ${a.username} on ${a.platform}${a.timeClass ? ` (${a.timeClass})` : ""} in ${dbPath(a.db)}; ` +
+          "run `report` first so there are focus items to check",
+      );
+    }
+    const player = report.player;
+    const focus = report.focus.map((f) => ({ patternId: f.patternId }));
+    if (focus.length === 0) say("The latest report has no focus items; the games are listed without a check.");
+
+    const fetched = await fetchGames(a.platform, player, { max: CHECK_FETCH_MAX });
+    const recent = reportableGames(fetched, player, new Date().toISOString())
+      .filter((g) => g.timeClass === report.track.timeClass)
+      .slice(-a.last);
+
+    // Earlier mistakes' positions, from the report's games that are not being checked now.
+    const checking = new Set(recent.map((g) => g.id));
+    const earlier = [...(await store.gamesById(report.cappedGameIds ?? report.gameIds)).values()].filter((g) => !checking.has(g.id));
+    const analyses = await reportAnalyses(store, player, earlier, analysisKey(report.settings));
+    const earlierGames: PlayerGame[] = [];
+    for (const g of earlier) {
+      const an = analyses.get(g.id);
+      const pg = an ? toPlayerGame(g, an, player) : null;
+      if (pg) earlierGames.push(pg);
+    }
+    const openingKeys = openingMistakeKeys(earlierGames);
+
+    const depth = report.settings.engine.depth;
+    const checkDepth = report.settings.checkDepth ?? 0;
+    say(`Checking ${recent.length} ${report.track.timeClass} games at depth ${depth}${checkDepth > 0 ? `, check depth ${checkDepth}` : ""}`);
+    const results: { record: GameRecord; check: GameHabitCheck }[] = [];
+    for (const record of recent) {
+      engine ??= await UciEngine.start();
+      const e = engine;
+      const check = await analyseAndCheckGame({
+        store,
+        engine: { evaluator: e, name: e.name, quit: () => e.quit() },
+        username: player,
+        game: record,
+        focus,
+        openingKeys,
+        depth,
+        checkDepth,
+        now: () => new Date(),
+      });
+      if (check) results.push({ record, check });
+    }
+    console.log(formatGameChecks(player, results));
+  } finally {
+    await engine?.quit().catch(() => {});
+    await store.close();
+  }
+}
+
 async function dbCmd(args: string[]) {
   const a = parseDbArgs(args);
   loadEnv(a.envFile === undefined ? {} : { file: a.envFile });
@@ -586,6 +673,7 @@ try {
   else if (command === "report") await reportCmd(rest);
   else if (command === "db") await dbCmd(rest);
   else if (command === "puzzles") await puzzlesCmd(rest);
+  else if (command === "check") await checkCmd(rest);
   else if (command === "eval") await evalCmd(rest);
   else if (command === "models") console.table(COACH_ROUTES);
   else {

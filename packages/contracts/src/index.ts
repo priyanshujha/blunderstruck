@@ -4,3 +4,4 @@ export * from "./story";
 export * from "./coach";
 export * from "./rubric";
 export * from "./puzzle";
+export * from "./game-check";

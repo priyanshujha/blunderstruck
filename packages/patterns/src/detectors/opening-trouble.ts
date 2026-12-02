@@ -10,7 +10,7 @@ interface Occurrence {
 }
 
 /** "1.e4 e5 2.Nf3" for the moves before `ply`; "the start position" when there are none. */
-function lineBefore(g: PlayerGame, ply: number): string {
+export function lineBefore(g: PlayerGame, ply: number): string {
   const parts = g.analysis.moves
     .filter((m) => m.ply < ply)
     .map((m) => (m.color === "white" ? `${Math.ceil(m.ply / 2)}.${m.san}` : m.san));

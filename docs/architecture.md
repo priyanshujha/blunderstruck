@@ -51,14 +51,15 @@ analyses takes seconds. `--check-depth 0` turns the check off.
 - `contracts`: every shared shape (`GameRecord`, `AnalyzedGame` with its `MoveCheck`,
   `PatternFinding`, `ExampleStory`, `BlindSpot`, `HabitStep`, `WeeklyReport`, `ExportLine`
   and the rest), rating bands, the band rubric and rating-pool offsets, judgment thresholds,
-  the wording tokens, `renderText`, and goals in games (`gameGoalOf`, `meetsGoal`).
+  the wording tokens, `renderText`, goals in games (`gameGoalOf`, `meetsGoal`), and
+  `GameHabitCheck`, one game checked against the focus items.
 - `ingest`: both platforms, newest first, `since` filtering.
 - `engine`: UCI driver, PGN replay with clocks, per-move scoring with the engine's main line,
   and the deeper check of flagged moves (`checkMoves`, `checkGame`, `resolveChecked`).
 - `patterns`: nine detectors, the counting rules below, per-pattern stats, repeated opening
   positions, the top habits, example stories (`story.ts`, `lost.ts`), traits (`traits.ts`) and
-  blind spots (`blind-spots.ts`), and the habit score (`habit-score.ts`). `src/rules.ts` holds
-  every number.
+  blind spots (`blind-spots.ts`), the habit score (`habit-score.ts`), and the check of one game
+  against the focus items (`game-check.ts`). `src/rules.ts` holds every number.
 - `progress`: report weeks, the verdict test, the priority score, the focus rules, examples
   chosen per blind spot, and the game sampler. `src/rules.ts` holds every number.
 - `store`: the `Store` interface, an in-memory store, the SQLite store, migrations, NDJSON
@@ -66,7 +67,7 @@ analyses takes seconds. `--check-depth 0` turns the check off.
 - `coach`: model routing, Claude and Gemini providers over plain `fetch` with retries, key
   resolution, the prompt, the wording check and the built-in wording.
 - `report`: periods and tracks, the two-pass analysis with the deeper check, draft assembly
-  and revisions.
+  and revisions, and `analyseAndCheckGame` for one finished game.
 - `view`: every sentence and table a report shows, including the example stories, shared by
   both front ends.
 - `puzzles`: single-move practice positions cut from a player's own analysed games, for
@@ -75,7 +76,7 @@ analyses takes seconds. `--check-depth 0` turns the check off.
   Each position is searched with several lines, and it is kept only when the moves within a
   few win% points of the best form a closed set that suits the kind. `src/rules.ts` holds
   every number.
-- `cli`: `report`, `puzzles`, `db export`, `db import`, `models`, and the file-based `fetch`,
+- `cli`: `report`, `puzzles`, `check`, `db export`, `db import`, `models`, and the file-based `fetch`,
   `analyze`, `patterns`, `eval`.
 - `web`: a local read-only report page for one track, with boards that play each example, and
   `@blunderstruck/web/render` to build the same page without the server.
@@ -249,6 +250,23 @@ is a comparison, not a cause (longer games give any habit more chances), and is 
 way: "In the 11 of your 31 games where it showed up, you scored 32% (3 wins, 1 draw, 7 losses).
 In the other 20, 58%. A draw counts as half." Items stored before it have no habit score and
 show none.
+
+### One game against the focus items
+
+`checkGameHabits(resolved, record, player, focus, { openingKeys })` (`patterns/src/game-check.ts`)
+says, for each focus item in order, whether its pattern showed up in the player's moves in one
+analysed game, with at most three of its findings (`MAX_GAME_CHECK_HITS`) as examples in game
+order. Every per-game detector runs and the counting rules above hold, so a move that walked into
+a mate is `allowed-mate` and not also `allowed-tactic`: a game where that move was the only
+mistake has avoided an `allowed-tactic` focus. `opening-trouble` needs more than one game, so
+the caller passes the position keys of the player's earlier countable mistakes at or before
+`OPENING_MAX_PLY` (`openingMistakeKeys`); a countable mistake from one of those positions is the
+same opening mistake again. Without them, it never shows up.
+
+`analyseAndCheckGame` (`report/src/game-check.ts`) analyses the game under the same key as a
+report (first look at depth 12, deeper check at depth 18, the engine's name), so the next report
+reuses the analysis. `pnpm cli check <platform> <user> [--last N]` runs it over the most recent
+games on the latest report's track.
 
 ## Progress rules
 

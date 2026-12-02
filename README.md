@@ -136,6 +136,7 @@ pnpm cli report <lichess|chesscom> <user> [--time-class <class>] [--depth 12] [-
          [--db <path>] [--provider anthropic|gemini|none] [--env <path>] [--band <band>]
          [--as-of <ISO date>] [--now] [--sample-only] [--max-games N] [--json] [--all]
 pnpm cli puzzles <lichess|chesscom> <user> [--max 12] [--depth 18] [--db <path>] [--time-class <class>]
+pnpm cli check <lichess|chesscom> <user> [--last 5] [--db <path>] [--time-class <class>]
 pnpm cli db export <file> [--db <path>] [--force] [--env <path>]
 pnpm cli db import <file> [--db <path>] [--env <path>]
 pnpm cli models
@@ -159,6 +160,10 @@ The most useful `report` flags:
 positions from your own mistakes (find what you should have played, or the move that punishes the
 opponent's mistake), each with the accepted moves, a link to the Lichess analysis board, and
 Lichess training themes for your focus items. Searching each position takes Stockfish a few seconds.
+
+`check` looks at your most recent games on the last report's track and says, for each focus item,
+whether you avoided it or on which move it showed up. The games are analysed at the report's depths
+and kept, so the next `report` does not analyse them again.
 
 Lower-level commands work on a JSON file of games instead of the database: `fetch`, `analyze`,
 `patterns` and `eval`. See `pnpm -s cli --help`.

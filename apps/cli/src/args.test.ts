@@ -8,9 +8,33 @@ import {
   parseEvalArgs,
   parseFetchArgs,
   parsePatternsArgs,
+  parseCheckArgs,
   parsePuzzlesArgs,
   parseReportArgs,
 } from "./args";
+
+describe("parseCheckArgs", () => {
+  it("defaults to the last five games", () => {
+    expect(parseCheckArgs(["lichess", "alice"])).toEqual({ platform: "lichess", username: "alice", last: 5 });
+  });
+
+  it("reads every flag", () => {
+    expect(parseCheckArgs(["chesscom", "alice", "--last", "3", "--db", "x.db", "--time-class", "blitz"])).toEqual({
+      platform: "chesscom",
+      username: "alice",
+      last: 3,
+      db: "x.db",
+      timeClass: "blitz",
+    });
+  });
+
+  it("refuses a missing user, an extra word and --last outside 1 to 50", () => {
+    configError(() => parseCheckArgs(["lichess"]), /usage: check/);
+    configError(() => parseCheckArgs(["lichess", "alice", "extra"]), /usage: check/);
+    configError(() => parseCheckArgs(["lichess", "alice", "--last", "0"]), /--last/);
+    configError(() => parseCheckArgs(["lichess", "alice", "--last", "51"]), /--last/);
+  });
+});
 
 const configError = (fn: () => unknown, message?: RegExp) => {
   expect(fn).toThrow(ConfigError);

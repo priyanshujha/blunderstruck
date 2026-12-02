@@ -325,3 +325,42 @@ export function parsePuzzlesArgs(args: string[]): PuzzlesArgs {
     };
   });
 }
+
+/** Games `check` looks at when `--last` is not given. */
+export const CHECK_LAST_DEFAULT = 5;
+/** The most games `check` looks at in one run. */
+export const CHECK_LAST_MAX = 50;
+
+export interface CheckArgs {
+  platform: Platform;
+  username: string;
+  /** How many of the player's most recent games to check. */
+  last: number;
+  db?: string;
+  timeClass?: ReportTimeClass;
+}
+
+/** Parse `check <platform> <username> [--last N] [--db <path>] [--time-class <class>]`. */
+export function parseCheckArgs(args: string[]): CheckArgs {
+  return asConfigError(() => {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      strict: true,
+      options: { last: { type: "string" }, db: { type: "string" }, "time-class": { type: "string" } },
+    });
+    const [platformArg, username, ...extra] = positionals;
+    const platform = Platform.safeParse(platformArg);
+    if (!platform.success || !username || extra.length > 0) {
+      throw new ConfigError("usage: check <lichess|chesscom> <username> [--last N] [--db <path>] [--time-class <class>]");
+    }
+    const timeClass = pick("time-class", values["time-class"], ReportTimeClass.options);
+    return {
+      platform: platform.data,
+      username,
+      last: intOption("last", values.last, CHECK_LAST_DEFAULT, 1, CHECK_LAST_MAX),
+      ...(values.db !== undefined ? { db: values.db } : {}),
+      ...(timeClass ? { timeClass } : {}),
+    };
+  });
+}
