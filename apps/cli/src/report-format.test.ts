@@ -201,6 +201,19 @@ describe("formatReport", () => {
     expect(text).toContain("New on your list.");
   });
 
+  it("prints the score with and without the habit when the view shows it", () => {
+    const side = (games: number, wins: number, draws: number, losses: number) => ({ games, wins, draws, losses });
+    const scored = (state: "shown" | "reversed") =>
+      formatReport(weekly({ focus: [focusItem("hung-piece", { habitScore: { with: side(11, 3, 1, 7), without: side(20, 11, 1, 8), state } })] }));
+    const text = scored("shown");
+    expect(text).toContain("   Your score with and without it:");
+    expect(text).toContain(
+      "   In the 11 of your 31 games where it showed up, you scored 32% (3 wins, 1 draw, 7 losses). In the other 20, 58%. A draw counts as half.",
+    );
+    expect(scored("reversed")).not.toContain("Your score with and without it");
+    expect(formatReport(weekly())).not.toContain("where it showed up");
+  });
+
   it("shows the precise figures, the week table and all nine trends with all", () => {
     const text = formatReport(weekly(), { all: true });
     expect(text).toContain("   In 23 of your 31 games.\n   Goal: at most 7 in every 10 games. In these 31 games that means 21 or fewer; you are at 23.\n   Now 2.10 per 100 moves; started at 3.00; target 2.25.");

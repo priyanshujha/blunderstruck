@@ -168,7 +168,7 @@ export interface HabitScoreView {
   with: SideScoreView;
   without: SideScoreView;
   /**
-   * "In the 11 of your 31 games where it showed up, you scored 31% (3 wins, 1 draw, 7 losses).
+   * "In the 11 of your 31 games where it showed up, you scored 32% (3 wins, 1 draw, 7 losses).
    * In the other 20, 58%. A draw counts as half."
    */
   sentence: string;
@@ -724,7 +724,7 @@ const sideView = (s: SideScore): SideScoreView => ({ ...s, percent: scorePercent
 
 /**
  * What the reader sees of a habit score: for `shown`, "In the 11 of your 31 games where it showed
- * up, you scored 31% (3 wins, 1 draw, 7 losses). In the other 20, 58%. A draw counts as half.";
+ * up, you scored 32% (3 wins, 1 draw, 7 losses). In the other 20, 58%. A draw counts as half.";
  * for `level`, the same with ", about the same either way" after the second score. Undefined for
  * an item without one and for the states that are not shown (`few-games`, `reversed`,
  * `not-applicable`). A comparison only: never worded as a cause.

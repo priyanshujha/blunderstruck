@@ -51,6 +51,7 @@ function focusLines(item: FocusView, all: boolean, v: ReportView): string[] {
     item.steps.forEach((s, i) => out.push(`   ${i + 1}. ${s.text}`));
   }
   out.push(`   Drill: ${item.drill}`);
+  if (item.habitScore) out.push(`   ${item.habitScore.heading}:`, `   ${item.habitScore.sentence}`);
 
   if (!all && item.weeks.length > 0) {
     out.push(`   ${v.weeksInGames} (goal: ${item.goalText}):`);
