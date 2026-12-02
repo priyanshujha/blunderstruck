@@ -791,7 +791,16 @@ describe("opening lines", () => {
     expect(v.sentence).toBe(
       "As White after 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 d6 5.d4 b5 6.Bb3 Nxd4 7.Nxd4 exd4, you went wrong by move 12 in 5 of your 6 games and scored 25%.",
     );
-    expect(v.where).toBe("Move 8 went wrong most often, in 3 games: you played Qxd4 or Qd3 there, where the engine prefers a4.");
+    expect(v.where).toBe("You went wrong most often on move 8 (3 games): you played Qxd4 or Qd3; better was a4.");
+    const { bestMove: _b, ...noBest } = white.where!;
+    expect(openingLineView({ ...white, where: { ...noBest, played: ["Qxd4", "Qxd4"], games: 2 } }).where).toBe(
+      "You went wrong most often on move 8 (2 games): you played Qxd4.",
+    );
+  });
+
+  it("says all of the games when every one went wrong", () => {
+    const v = openingLineView(OpeningLine.parse({ ...sicilian, games: 6, wentWrong: 6, wins: 0, losses: 6 }));
+    expect(v.sentence).toBe("As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in all 6 of your games and scored 0%.");
   });
 
   it("puts them on the report; an old report without them still parses and shows nothing of them", () => {

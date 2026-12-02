@@ -186,7 +186,7 @@ export interface OpeningLineView {
   percent: number;
   /** "As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in 7 of your 9 games and scored 22%." */
   sentence: string;
-  /** "Move 8 went wrong most often, in 3 games: you played Qxd4 there, where the engine prefers a4." */
+  /** "You went wrong most often on move 8 (3 games): you played Qxd4; better was a4." */
   where?: string;
 }
 
@@ -781,21 +781,22 @@ function playedPhrase(played: readonly string[]): string {
 
 /**
  * An opening line in words: "As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in
- * 7 of your 9 games and scored 22%." and, with a `where`, "Move 8 went wrong most often, in
- * 3 games: you played Qxd4 there, where the engine prefers a4." A count, never worded as a cause.
+ * 7 of your 9 games and scored 22%." ("in all 6 of your games" when every game went wrong) and,
+ * with a `where`, "You went wrong most often on move 8 (3 games): you played Qxd4; better was a4."
+ * A count, never worded as a cause.
  */
 export function openingLineView(o: OpeningLine): OpeningLineView {
   const moves = movesText(o.line);
   const percent = scorePercent(o);
   const side = o.color === "white" ? "White" : "Black";
   const by = Math.ceil(o.byPly / 2);
-  const sentence =
-    `As ${side} after ${moves}, you went wrong by move ${count(by)} in ${count(o.wentWrong)} of your ` +
-    `${plural(o.games, "game")} and scored ${percent}%.`;
+  const share =
+    o.wentWrong >= o.games ? `all ${count(o.games)} of your games` : `${count(o.wentWrong)} of your ${plural(o.games, "game")}`;
+  const sentence = `As ${side} after ${moves}, you went wrong by move ${count(by)} in ${share} and scored ${percent}%.`;
   const w = o.where;
   const where = w
-    ? `Move ${count(Math.ceil(w.ply / 2))} went wrong most often, in ${plural(w.games, "game")}: ` +
-      `you played ${playedPhrase(w.played)} there${w.bestMove ? `, where the engine prefers ${w.bestMove}` : ""}.`
+    ? `You went wrong most often on move ${count(Math.ceil(w.ply / 2))} (${plural(w.games, "game")}): ` +
+      `you played ${playedPhrase(w.played)}${w.bestMove ? `; better was ${w.bestMove}` : ""}.`
     : undefined;
   return { color: o.color, moves, percent, sentence, ...(where ? { where } : {}) };
 }

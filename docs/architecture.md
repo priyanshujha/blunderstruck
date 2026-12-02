@@ -278,8 +278,8 @@ went wrong in most of the games that reached them. They read the blind-spot wind
 
 These rules choose what is shown, not what is counted: no `PATTERNS_VERSION` bump. The view
 says: "As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in 7 of your 9 games and
-scored 22%." and, with a `where`, "Move 10 went wrong most often, in 3 games: you played Nxe4
-there, where the engine prefers Be7." Reports stored before it have no `openingLines` and show
+scored 22%." ("in all 6 of your games" when every game went wrong) and, with a `where`, "You
+went wrong most often on move 10 (3 games): you played Nxe4; better was Be7." Reports stored before it have no `openingLines` and show
 no such section.
 
 ### One game against the focus items

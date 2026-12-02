@@ -76,7 +76,13 @@ function eligible(n: Node): boolean {
   );
 }
 
-/** The most specific line below `start` that stays eligible and keeps enough of its parent's games gone wrong. */
+/**
+ * The most specific line below `start` that stays eligible and keeps enough of its parent's games
+ * gone wrong. A child is a position, so its counts include games that reached it by a
+ * transposition, not through `start`: the two-thirds test compares the child's own counts with
+ * the parent's, and a child can keep the share with games of its own. `seen` stops a loop when
+ * a transposition leads back to a position already on the way down.
+ */
 function refine(start: Node, nodes: ReadonlyMap<string, Node>): Node {
   let at = start;
   const seen = new Set<Node>([at]);
@@ -181,6 +187,8 @@ function lineOf(n: Node): OpeningLine {
  * `games` (the player's analysed games of the span), strongest first. See the rules above.
  */
 export function openingLines(games: readonly PlayerGame[]): OpeningLine[] {
+  // A game id given twice counts once, as its first copy, as in the blind spots; copies of one
+  // game are the same game, so which one is kept does not change the counts.
   const byId = new Map<string, PlayerGame>();
   for (const g of games) if (!byId.has(g.analysis.gameId)) byId.set(g.analysis.gameId, g);
   const ordered = [...byId.values()].sort((a, b) => byString(a.analysis.gameId, b.analysis.gameId));

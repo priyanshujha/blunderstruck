@@ -231,7 +231,7 @@ describe("formatReport", () => {
     expect(text).toContain(
       "\nWhere your openings go wrong\n" +
         "- As Black after 1.e4 c5 2.Nf3 d6 3.d4, you went wrong by move 12 in 7 of your 9 games and scored 22%.\n" +
-        "  Move 10 went wrong most often, in 2 games: you played Nxe4 there, where the engine prefers Be7.",
+        "  You went wrong most often on move 10 (2 games): you played Nxe4; better was Be7.",
     );
     expect(formatReport(weekly())).not.toContain("Where your openings go wrong");
   });

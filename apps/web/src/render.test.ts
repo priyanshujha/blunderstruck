@@ -743,7 +743,7 @@ describe("opening lines", () => {
     const shown = renderPage({ ...report, openingLines: [line] }, CTX, { games });
     has(shown, "Where your openings go wrong");
     has(shown, "As White after 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6, you went wrong by move 12 in 5 of your 6 games and scored 25%.");
-    has(shown, "Move 8 went wrong most often, in 3 games: you played Qxd4 or Qd3 there, where the engine prefers a4.");
+    has(shown, "You went wrong most often on move 8 (3 games): you played Qxd4 or Qd3; better was a4.");
     expect(pageText(renderPage(report, CTX, { games }))).not.toContain("Where your openings go wrong");
   });
 });
